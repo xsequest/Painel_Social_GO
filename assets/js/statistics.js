@@ -328,7 +328,7 @@ exportButton.addEventListener('click', async () => {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data), 'Comparativo 2019-2026');
     const metadata = [
       ['Indicador', 'Pobreza PBF: pessoas por faixa de renda, não beneficiários do Bolsa Família'],
-      ['Fontes', 'info_2019.json; info_tabcad.json (CadÚnico agosto/2026)'],
+      ['Fontes', 'info_2019.json; info_tabcad.json (CadÚnico outubro/2026)'],
       ['População 2026*', 'População estimada da base atual; o arquivo não explicita seu ano efetivo de referência'],
       ['Região', state.regionFilter === 'all' ? 'Todas as regiões' : state.regionFilter],
       ['Busca por município', state.searchTerm], ['Status do indicador', state.riskFilter],

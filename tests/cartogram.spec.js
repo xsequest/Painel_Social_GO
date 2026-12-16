@@ -182,7 +182,8 @@ test('social program circle areas use raw values regardless of #/% color mode', 
   await page.locator('#tab-prog').click();
   await page.locator('#btn-cartogram').click();
   const polygon = page.getByRole('button', { name: 'Selecionar município Abadia de Goiás', exact: true });
-  for (const program of ['TODS', 'MAES', 'PLES']) {
+  // [AGUARDANDO_INFO] Substituído PLES por AFUT enquanto PLES aguarda informações complementares.
+  for (const program of ['TODS', 'MAES', 'AFUT']) {
     await page.locator('#sel-prog-programa').selectOption(program);
     for (const mode of ['absoluto', 'percentual']) {
       await page.locator(`[data-metric-mode="${mode}"]`).click();

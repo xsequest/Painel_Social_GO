@@ -1,4 +1,4 @@
-import { geojsonData } from './data.js';
+import { geojsonData, PENDING_INFO_PROGRAMS } from './data.js';
   const numberFormatters = new Map();
   let averageAbsolutePopulationVariationPct = null;
 function numberFormatter(decimals) {
@@ -74,6 +74,15 @@ function numberFormatter(decimals) {
 
     const PROGRAM_STATUSES = ['Acumulado', 'Ativo', 'Descredenciado'];
     const PROGRAM_METRICS = ['Beneficios', 'Pessoas'];
+    // [AGUARDANDO_INFO] Programas aguardando informações complementares. Consulte aguardando_info.md para reverter.
+    const PENDING_INFO_PROGRAM_SET = new Set(PENDING_INFO_PROGRAMS);
+    const PENDING_INFO_MESSAGE = 'Estamos aguardando informações complementares para este programa social. Assim que os dados completos forem recebidos, a visualização será disponibilizada.';
+    function isPendingInfoProgram(programCode) {
+      return PENDING_INFO_PROGRAM_SET.has(programCode);
+    }
+    function isPendingInfoState(state) {
+      return Boolean(state && state.activeTab === 'prog' && isPendingInfoProgram(state.progPrograma));
+    }
     const PLES_COLUMN_KEYS = (function() {
       const keys = new Set();
       if (typeof geojsonData !== 'undefined' && Array.isArray(geojsonData.features)) {
@@ -136,9 +145,12 @@ function numberFormatter(decimals) {
           return;
         }
 
-        const expectedKeys = Object.keys(PROGRAMAS).flatMap(program => program === 'PLES'
-          ? PLES_COLUMN_KEYS
-          : PROGRAM_STATUSES.flatMap(status => PROGRAM_METRICS.map(metric => `${program}_${status}_${metric}`)));
+        // [AGUARDANDO_INFO] Ignora programas pendentes na verificação de campos esperados do dry-run.
+        const expectedKeys = Object.keys(PROGRAMAS)
+          .filter(program => !isPendingInfoProgram(program))
+          .flatMap(program => program === 'PLES'
+            ? PLES_COLUMN_KEYS
+            : PROGRAM_STATUSES.flatMap(status => PROGRAM_METRICS.map(metric => `${program}_${status}_${metric}`)));
         expectedKeys.forEach(key => {
           if (!(key in properties)) report.missingValues.push({ featureIndex: featureIndex + 1, key, reason: 'campo omitido' });
         });
@@ -147,6 +159,8 @@ function numberFormatter(decimals) {
           if (!match) return;
 
           const [, programa, status, metrica] = match;
+          // [AGUARDANDO_INFO] Ignora programas pendentes no dry-run de totais.
+          if (isPendingInfoProgram(programa)) return;
           const totalKey = `${programa}_${status}_${metrica}`;
           detectedPrograms.add(programa);
           detectedStatuses.add(status);
@@ -167,7 +181,8 @@ function numberFormatter(decimals) {
           }
 
           report.derivedTotals[programa][status][metrica] += numericValue;
-          if (programa !== 'TODS') {
+          // [AGUARDANDO_INFO] Exclui programas pendentes do somatório detalhado comparado a TODS.
+          if (programa !== 'TODS' && !isPendingInfoProgram(programa)) {
             if (detailTotals[status] === undefined) detailTotals[status] = {};
             if (detailTotals[status][metrica] === undefined) detailTotals[status][metrica] = 0;
             detailTotals[status][metrica] += numericValue;
@@ -575,6 +590,7 @@ function numberFormatter(decimals) {
       },
 
       getProgramMetric: (state) => {
+        const isPending = isPendingInfoProgram(state.progPrograma);
         const isPles = state.progPrograma === 'PLES';
         const isRelative = state.progMetricaModo === 'percentual';
         const baseMetric = state.progMetrica;
@@ -586,24 +602,33 @@ function numberFormatter(decimals) {
         return {
           key,
           rawKey: key,
-          label: isPles
-            ? (isRelative ? `% ${metricLabel} / Pop. Município` : metricLabel)
-            : (isRelative ? `% ${metricLabel} / Pop. Município (${state.progStatus})` : `${metricLabel} (${state.progStatus})`),
-          title: isPles
-            ? `${PROGRAMAS[state.progPrograma]} -> ${isRelative ? `% ${metricLabel} / Pop. Município` : metricLabel}`
-            : `${PROGRAMAS[state.progPrograma]} -> ${isRelative ? `% ${metricLabel} / Pop. Município` : metricLabel} -> ${state.progStatus}`,
+          isPendingInfo: isPending,
+          label: isPending
+            ? 'Aguardando informações complementares'
+            : isPles
+              ? (isRelative ? `% ${metricLabel} / Pop. Município` : metricLabel)
+              : (isRelative ? `% ${metricLabel} / Pop. Município (${state.progStatus})` : `${metricLabel} (${state.progStatus})`),
+          title: isPending
+            ? `${PROGRAMAS[state.progPrograma]} -> Aguardando informações complementares`
+            : isPles
+              ? `${PROGRAMAS[state.progPrograma]} -> ${isRelative ? `% ${metricLabel} / Pop. Município` : metricLabel}`
+              : `${PROGRAMAS[state.progPrograma]} -> ${isRelative ? `% ${metricLabel} / Pop. Município` : metricLabel} -> ${state.progStatus}`,
           unit: isRelative ? '%' : 'quantidade',
           denominator: p => p.população,
-          rawValue: p => isPles ? Utils.getPlesColumnValue(p, key) : p[key],
+          // [AGUARDANDO_INFO] Retorna null para programas pendentes de informações complementares.
+          rawValue: p => isPending ? null : (isPles ? Utils.getPlesColumnValue(p, key) : p[key]),
           value: p => {
+            if (isPending) return null;
             const rawValue = isPles ? Utils.getPlesColumnValue(p, key) : p[key];
             return isRelative ? Utils.calcRatioSeguro(rawValue, p.população) : rawValue;
           },
           statusValue: p => {
+            if (isPending) return null;
             const rawValue = isPles ? Utils.getPlesColumnValue(p, key) : p[key];
             return Utils.calcRatioSeguro(rawValue, p.população);
           },
           displayValue: p => {
+            if (isPending) return null;
             const rawValue = isPles ? Utils.getPlesColumnValue(p, key) : p[key];
             return isRelative ? Utils.calcPctSeguro(rawValue, p.população) : rawValue;
           },
@@ -612,6 +637,7 @@ function numberFormatter(decimals) {
           formatScaleValue: value => isRelative ? Utils.fmtPtbrPct(value * 100) : fmtPtbrInt(value),
           aggregateDenominator: totals => totals.totalPopulacao,
           getStatus: (p, maxVal) => {
+            if (isPending) return Utils.getSignalStatus(null, maxVal, true);
             const rawValue = isPles ? Utils.getPlesColumnValue(p, key) : p[key];
             return Utils.getSignalStatus(Utils.calcRatioSeguro(rawValue, p.população), maxVal, true);
           },
@@ -655,6 +681,14 @@ function numberFormatter(decimals) {
         ];
       },
       getProgramColumns: (progPrograma, progStatus, progPlesMetrica) => {
+        // [AGUARDANDO_INFO] Evita expor dados parciais em tabela/exportação para programas pendentes.
+        if (isPendingInfoProgram(progPrograma)) {
+          return [
+            { key: 'name', label: 'Município', getVal: p => p.name, render: p => p.name },
+            { key: 'população', label: 'População', getVal: p => p.população, render: p => fmtPtbrInt(p.população) },
+            { key: 'status_info', label: 'Situação', getVal: () => null, render: () => 'Aguardando informações complementares' }
+          ];
+        }
         if (progPrograma === 'PLES') return ColumnSelectors.getPlesColumns(progPlesMetrica);
         const beneficiosKey = Utils.getProgKey(progPrograma, progStatus, 'Beneficios');
         const pessoasKey = Utils.getProgKey(progPrograma, progStatus, 'Pessoas');
@@ -717,4 +751,4 @@ function numberFormatter(decimals) {
       }
     });
 
-export { fmtPtbrInt, fmtPtbrNum, validateGeoData, initialGeoDataValidation, goiasTotals, PROGRAMAS, PROGRAM_STATUSES, PROGRAM_METRICS, PLES_COLUMN_KEYS, PLES_COLUMN_LABELS, PALETAS, TITULOS_POB, LEGENDAS_POB, MAX_VALUES, POB_COLUMNS, State, Utils, MetricSelectors, ColumnSelectors, DataSelectors, validateProgramTotalsDryRun };
+export { fmtPtbrInt, fmtPtbrNum, validateGeoData, initialGeoDataValidation, goiasTotals, PROGRAMAS, PROGRAM_STATUSES, PROGRAM_METRICS, PENDING_INFO_PROGRAMS, PENDING_INFO_MESSAGE, isPendingInfoProgram, isPendingInfoState, PLES_COLUMN_KEYS, PLES_COLUMN_LABELS, PALETAS, TITULOS_POB, LEGENDAS_POB, MAX_VALUES, POB_COLUMNS, State, Utils, MetricSelectors, ColumnSelectors, DataSelectors, validateProgramTotalsDryRun };

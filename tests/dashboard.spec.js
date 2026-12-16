@@ -322,12 +322,13 @@ test('selection changed while correlation is hidden is restored from shared stat
   await expect(page.locator('#panel-city-name')).toHaveText('Abadiânia');
 });
 
-test('radar PLES does not inherit hidden status/metric and dialog restores focus', async ({ page }) => {
+// [AGUARDANDO_INFO] Atualizado para validar exclusão de PLES, CAUT e PPID do radar e foco do diálogo em programa ativo.
+test('radar omits pending programs and dialog restores focus', async ({ page }) => {
   await ready(page);
   await page.locator('#tab-prog').click();
   await page.locator('#sel-prog-status').selectOption('Acumulado');
   await page.locator('#sel-prog-metrica').selectOption('Pessoas');
-  await page.locator('#sel-prog-programa').selectOption('PLES');
+  await page.locator('#sel-prog-programa').selectOption('MAES');
   await page.evaluate(async () => {
     const { State } = await import('./assets/js/core.js');
     const { geojsonData } = await import('./assets/js/data.js');
@@ -339,6 +340,9 @@ test('radar PLES does not inherit hidden status/metric and dialog restores focus
     const chart = window.Chart.getChart('program-comparison-chart');
     return { labels: chart.data.labels, data: chart.data.datasets[0].data };
   });
+  expect(values.labels).not.toContain('PLES');
+  expect(values.labels).not.toContain('CAUT');
+  expect(values.labels).not.toContain('PPID');
   expect(values.data.every(value => value === null || Number.isFinite(value))).toBe(true);
   expect(values.data.some(value => value !== null && value > 0)).toBe(true);
   await page.locator('#btn-radar-expand').click();
@@ -346,6 +350,56 @@ test('radar PLES does not inherit hidden status/metric and dialog restores focus
   await page.keyboard.press('Escape');
   await expect(page.locator('#radar-dialog')).toBeHidden();
   await expect(page.locator('#btn-radar-expand')).toBeFocused();
+});
+
+// [AGUARDANDO_INFO] Teste temporário de aviso para PLES, CAUT e PPID e exclusão do cálculo de Todos Programas.
+test('pending programs display complementary-info notice and are excluded from Todos Programas', async ({ page }) => {
+  await ready(page);
+  await page.locator('#tab-prog').click();
+  await expect(page.locator('#prog-tods-notice')).toBeVisible();
+  await expect(page.locator('#pending-program-overlay')).toBeHidden();
+
+  const todsTotal = await page.evaluate(async () => {
+    const { geojsonData, ACTIVE_TODS_PROGRAMS } = await import('./assets/js/data.js');
+    const actual = geojsonData.features.reduce((sum, f) => sum + f.properties.TODS_Ativo_Beneficios, 0);
+    const expected = geojsonData.features.reduce((sum, f) => sum + ACTIVE_TODS_PROGRAMS.reduce((acc, p) => acc + f.properties[`${p}_Ativo_Beneficios`], 0), 0);
+    return { actual, expected };
+  });
+  expect(todsTotal.actual).toBe(todsTotal.expected);
+
+  for (const [code, name] of [
+    ['PLES', 'Passe Livre Estudantil'],
+    ['CAUT', 'Carteira de Identificação do Autista'],
+    ['PPID', 'Passaporte da Pessoa Idosa']
+  ]) {
+    await page.locator('#sel-prog-programa').selectOption(code);
+    await expect(page.locator('#pending-program-overlay')).toBeVisible();
+    await expect(page.locator('#pending-program-title')).toHaveText(name);
+    await expect(page.locator('#pending-program-message')).toContainText('aguardando informações complementares');
+    await expect(page.locator('#prog-pending-notice')).toBeVisible();
+    await expect(page.locator('#prog-tods-notice')).toBeHidden();
+    await expect(page.locator('#prog-status-control')).toBeHidden();
+    await expect(page.locator('#prog-metrica-control')).toBeHidden();
+    await expect(page.locator('#prog-ples-metrica-control')).toBeHidden();
+    await expect(page.locator('#side-panel')).toBeHidden();
+  }
+
+  await page.locator('#view-tabela').click();
+  await expect(page.locator('#pending-program-overlay')).toBeVisible();
+  await expect(page.locator('#btn-export')).toBeDisabled();
+
+  await page.locator('#btn-pending-return-tods').click();
+  await expect(page.locator('#sel-prog-programa')).toHaveValue('TODS');
+  await expect(page.locator('#pending-program-overlay')).toBeHidden();
+  await expect(page.locator('#prog-tods-notice')).toBeVisible();
+  await expect(page.locator('#btn-export')).toBeEnabled();
+  await expect(page.locator('#side-panel')).toBeVisible();
+
+  await page.locator('#sel-prog-programa').selectOption('CAUT');
+  await expect(page.locator('#pending-program-overlay')).toBeVisible();
+  await page.locator('#tab-pob').click();
+  await expect(page.locator('#pending-program-overlay')).toBeHidden();
+  await expect(page.locator('#side-panel')).toBeVisible();
 });
 
 test('charts omit the data table option and keep hover tooltips interactive', async ({ page }) => {

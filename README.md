@@ -184,7 +184,7 @@ Os cálculos preservam a precisão; o arredondamento ocorre na exibição em for
 
 ### Pobreza PBF: 2026 e 2019
 
-Pobreza PBF representa pessoas inscritas por faixa de renda, não beneficiários do Bolsa Família. São dois retratos, não uma série anual: a base atual é identificada como CadÚnico agosto/2026; o mês da contagem de 2019 não está informado. “População 2026” denomina o cenário atual, mas o arquivo não explicita o ano efetivo de referência dessa estimativa. Mudanças cadastrais, de renda e de estimativa populacional podem afetar a comparação.
+Pobreza PBF representa pessoas inscritas por faixa de renda, não beneficiários do Bolsa Família. São dois retratos, não uma série anual: a base atual é identificada como CadÚnico outubro/2026; o mês da contagem de 2019 não está informado. “População 2026” denomina o cenário atual, mas o arquivo não explicita o ano efetivo de referência dessa estimativa. Mudanças cadastrais, de renda e de estimativa populacional podem afetar a comparação.
 
 ```text
 Taxa 2019 = 100 × PBF_2019 / população_2019

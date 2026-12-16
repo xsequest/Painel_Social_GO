@@ -1,5 +1,5 @@
 import { geojsonData } from './data.js';
-import { fmtPtbrInt, validateGeoData, State, Utils, MetricSelectors, DataSelectors, validateProgramTotalsDryRun } from './core.js';
+import { fmtPtbrInt, PROGRAMAS, isPendingInfoState, validateGeoData, State, Utils, MetricSelectors, DataSelectors, validateProgramTotalsDryRun } from './core.js';
 import './controls.js';
 import './scatter.js';
 import './table.js';
@@ -15,6 +15,11 @@ import './panel.js';
         const denominator = metric.aggregateDenominator(totals);
         const scopeLabel = filteredFeatures.length === geojsonData.features.length ? 'Goiás' : 'Recorte atual';
         titleEl.textContent = metric.title;
+        // [AGUARDANDO_INFO] Informa ausência de dados completos no selo dinâmico para programas pendentes.
+        if (isPendingInfoState(state)) {
+          badgeEl.textContent = `${PROGRAMAS[state.progPrograma]}: aguardando informações complementares`;
+          return;
+        }
         if (state.activeTab === 'pob' && state.pobIndicator === 'norm_pob_p1_p2' && state.pobPbfAno === 'diff') {
           const variation = DataSelectors.getPbfVariation(filteredFeatures);
           badgeEl.textContent = variation === null

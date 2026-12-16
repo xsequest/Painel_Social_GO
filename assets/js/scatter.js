@@ -1,5 +1,5 @@
 import { geojsonData } from './data.js';
-import { fmtPtbrInt, fmtPtbrNum, PROGRAMAS, State, Utils, MetricSelectors, DataSelectors } from './core.js';
+import { fmtPtbrInt, fmtPtbrNum, PROGRAMAS, PENDING_INFO_MESSAGE, isPendingInfoState, State, Utils, MetricSelectors, DataSelectors } from './core.js';
       const ScatterModule = (function() {
         const SVG_NS = 'http://www.w3.org/2000/svg';
         const container = document.getElementById('scatter-container');
@@ -532,6 +532,12 @@ import { fmtPtbrInt, fmtPtbrNum, PROGRAMAS, State, Utils, MetricSelectors, DataS
           const allRows = getRows(allFeatures, state);
           const averages = getAverages(allRows);
           const hasPoints = rows.length > 0 && averages.vulnerability !== null && averages.coverage !== null;
+          // [AGUARDANDO_INFO] Exibe mensagem de informações pendentes no estado vazio da correlação.
+          if (emptyState) {
+            emptyState.textContent = isPendingInfoState(state)
+              ? PENDING_INFO_MESSAGE
+              : 'Não há dados suficientes para construir a análise no recorte atual.';
+          }
           svg.classList.toggle('hidden', !hasPoints);
           emptyState.classList.toggle('hidden', hasPoints);
           emptyState.classList.toggle('flex', !hasPoints);

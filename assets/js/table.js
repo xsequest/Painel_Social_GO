@@ -1,4 +1,4 @@
-import { fmtPtbrInt, PROGRAMAS, PLES_COLUMN_LABELS, State, Utils, MetricSelectors, ColumnSelectors, DataSelectors } from './core.js';
+import { fmtPtbrInt, PROGRAMAS, PENDING_INFO_MESSAGE, isPendingInfoState, PLES_COLUMN_LABELS, State, Utils, MetricSelectors, ColumnSelectors, DataSelectors } from './core.js';
     const TableModule = (function() {
       const thead = document.getElementById('table-head'), 
             tbody = document.getElementById('table-body'), 
@@ -60,9 +60,18 @@ import { fmtPtbrInt, PROGRAMAS, PLES_COLUMN_LABELS, State, Utils, MetricSelector
       function updateTable() {
         const state = State.getState();
         if (state.dataError) return;
+        // [AGUARDANDO_INFO] Bloqueia exibição de dados parciais e exportação para programas pendentes.
+        const isPending = isPendingInfoState(state);
+        btnExport.disabled = isPending;
         if (state.viewMode !== 'tabela') return;
         const focusedKey = thead.contains(document.activeElement) ? document.activeElement.dataset.sortKey : null;
         const columns = ColumnSelectors.get(state);
+        if (isPending) {
+          renderedFeatures = [];
+          renderHeader(columns, state.sortConfig);
+          tbody.innerHTML = `<tr><td colspan="${columns.length}" class="p-8 text-center text-amber-700 dark:text-amber-300 font-semibold text-base">${Utils.escapeHtml(PENDING_INFO_MESSAGE)}</td></tr>`;
+          return;
+        }
         const filtered = sortFeatures(DataSelectors.getFilteredFeatures(state), columns, state.sortConfig);
         renderHeader(columns, state.sortConfig);
         renderBody(filtered, columns);
@@ -86,6 +95,8 @@ import { fmtPtbrInt, PROGRAMAS, PLES_COLUMN_LABELS, State, Utils, MetricSelector
       State.subscribe('searchTerm', value => { if (searchInput.value !== value) searchInput.value = value; });
 
       btnExport.addEventListener('click', async () => {
+        // [AGUARDANDO_INFO] Impede exportação de programas aguardando informações complementares.
+        if (isPendingInfoState(State.getState())) return;
         btnExport.disabled = true;
         try {
         const XLSX = await loadSpreadsheet();

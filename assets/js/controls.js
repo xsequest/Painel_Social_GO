@@ -1,4 +1,4 @@
-import { State, Utils, PLES_COLUMN_KEYS, PLES_COLUMN_LABELS } from './core.js';
+import { State, Utils, PROGRAMAS, PENDING_INFO_MESSAGE, isPendingInfoProgram, PLES_COLUMN_KEYS, PLES_COLUMN_LABELS } from './core.js';
 import { MapModule } from './map.js';
     const HeaderModule = (function() {
       const btnDark = document.getElementById('btn-dark-toggle'), iconSun = document.getElementById('icon-sun'), iconMoon = document.getElementById('icon-moon'), btnKiosk = document.getElementById('btn-kiosk'), htmlEl = document.documentElement;
@@ -72,6 +72,8 @@ import { MapModule } from './map.js';
        const selPobInd = document.getElementById('sel-pob-ind'), selPobPal = document.getElementById('sel-pob-pal');
          const selProgProg = document.getElementById('sel-prog-programa'), selProgStatus = document.getElementById('sel-prog-status'), selProgMetrica = document.getElementById('sel-prog-metrica'), selProgPlesMetrica = document.getElementById('sel-prog-ples-metrica'), selProgPal = document.getElementById('sel-prog-pal');
          const progStatusControl = document.getElementById('prog-status-control'), progMetricaControl = document.getElementById('prog-metrica-control'), progPlesMetricaControl = document.getElementById('prog-ples-metrica-control');
+         // [AGUARDANDO_INFO] Elementos de aviso temporário para programas aguardando informações complementares.
+         const progTodsNotice = document.getElementById('prog-tods-notice'), progPendingNotice = document.getElementById('prog-pending-notice'), progPendingNoticeText = document.getElementById('prog-pending-notice-text'), pendingProgramOverlay = document.getElementById('pending-program-overlay'), pendingProgramTitle = document.getElementById('pending-program-title'), pendingProgramMessage = document.getElementById('pending-program-message'), btnPendingReturnTods = document.getElementById('btn-pending-return-tods');
 
        function syncPovertyIndicatorDescription() {
          const selectedOption = selPobInd.options[selPobInd.selectedIndex];
@@ -114,11 +116,21 @@ import { MapModule } from './map.js';
            viewBtns.estatisticas.classList.toggle('flex', isPbf);
            if (!isPbf && State.get('viewMode') === 'estatisticas') State.set('viewMode', 'mapa');
         }
-          function updateProgramControls(programa) {
+          function updateProgramControls(programa, activeTab = State.get('activeTab')) {
+           // [AGUARDANDO_INFO] Controla avisos e ocultação de controles/visualização para programas pendentes (PLES, CAUT, PPID).
+           const isPending = isPendingInfoProgram(programa);
+           const isPendingVisible = activeTab === 'prog' && isPending;
            const isPles = programa === 'PLES';
-           if (progStatusControl) progStatusControl.classList.toggle('hidden', isPles);
-           if (progMetricaControl) progMetricaControl.classList.toggle('hidden', isPles);
-           if (progPlesMetricaControl) progPlesMetricaControl.classList.toggle('hidden', !isPles);
+           if (progStatusControl) progStatusControl.classList.toggle('hidden', isPles || isPending);
+           if (progMetricaControl) progMetricaControl.classList.toggle('hidden', isPles || isPending);
+           if (progPlesMetricaControl) progPlesMetricaControl.classList.toggle('hidden', !isPles || isPending);
+           if (progTodsNotice) progTodsNotice.classList.toggle('hidden', programa !== 'TODS');
+           if (progPendingNotice) progPendingNotice.classList.toggle('hidden', !isPending);
+           if (progPendingNoticeText && isPending) progPendingNoticeText.textContent = PENDING_INFO_MESSAGE;
+           if (pendingProgramOverlay) pendingProgramOverlay.classList.toggle('hidden', !isPendingVisible);
+           if (pendingProgramTitle && isPending) pendingProgramTitle.textContent = PROGRAMAS[programa] || programa;
+           if (pendingProgramMessage && isPending) pendingProgramMessage.textContent = PENDING_INFO_MESSAGE;
+           document.body.dataset.pendingProgram = String(isPendingVisible);
 
            if (selProgPlesMetrica) {
              const current = State.get('progPlesMetrica');
@@ -133,7 +145,7 @@ import { MapModule } from './map.js';
            if (isCAUT && State.get('progStatus') !== 'Ativo') State.set('progStatus', 'Ativo');
          }
       // Reset de município ao trocar aba
-        State.subscribe('activeTab', (val) => { updateActiveTab(val); updateScatterVisibility(val); State.set('selectedCity', null); });
+        State.subscribe('activeTab', (val) => { updateActiveTab(val); updateScatterVisibility(val); updateProgramControls(State.get('progPrograma'), val); State.set('selectedCity', null); });
        State.subscribe('viewMode', updateViewMode);
        State.subscribe('isKiosk', setSidebarCollapsed);
       
@@ -171,6 +183,7 @@ import { MapModule } from './map.js';
        selProgStatus.addEventListener('change', e => State.set('progStatus', e.target.value));
        selProgMetrica.addEventListener('change', e => State.set('progMetrica', e.target.value));
        if (selProgPlesMetrica) selProgPlesMetrica.addEventListener('change', e => State.set('progPlesMetrica', e.target.value));
+       if (btnPendingReturnTods) btnPendingReturnTods.addEventListener('click', () => State.set('progPrograma', 'TODS'));
        selProgPal.addEventListener('change', e => State.set('progPalette', e.target.value));
         updateProgramControls(State.get('progPrograma'));
         updateActiveTab(State.get('activeTab'));

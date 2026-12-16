@@ -1,5 +1,10 @@
 export let geojsonData;
 
+// [AGUARDANDO_INFO] Programas temporariamente desconsiderados enquanto aguardam informações complementares.
+// Consulte aguardando_info.md na raiz do projeto para reverter quando os dados estiverem completos.
+export const PENDING_INFO_PROGRAMS = Object.freeze(['PLES', 'CAUT', 'PPID']);
+export const ACTIVE_TODS_PROGRAMS = Object.freeze(['MAES', 'DIGN', 'GPEL', 'GINC', 'PLPD', 'AFUT']);
+
 export function safeRatio(count, population) {
   return Number.isFinite(count) && count >= 0 && Number.isFinite(population) && population > 0
     ? count / population : null;
@@ -37,9 +42,13 @@ export function buildGeoData(topology, tabcad, historical, programs, converter =
   const collection = converter.feature(topology, topology.objects.municipios);
   if (!Array.isArray(collection.features) || !collection.features.length) throw new Error('Nao ha geometrias municipais.');
   const seen = new Set();
-  const regularKeys = ['MAES', 'DIGN', 'GPEL', 'GINC', 'CAUT', 'PLPD', 'PPID', 'AFUT', 'TODS']
+  // [AGUARDANDO_INFO] CAUT, PPID e PLES não são obrigatórios na validação e têm valores zerados para null enquanto aguardam informações complementares.
+  const regularKeys = ['MAES', 'DIGN', 'GPEL', 'GINC', 'PLPD', 'AFUT', 'TODS']
     .flatMap(program => ['Acumulado', 'Ativo', 'Descredenciado']
-      .flatMap(status => ['Beneficios', 'Pessoas', 'Aptos'].map(metric => `${program}_${status}_${metric}`)));
+      .flatMap(status => ['Beneficios', 'Pessoas'].map(metric => `${program}_${status}_${metric}`)));
+  const pendingRegularKeys = ['CAUT', 'PPID']
+    .flatMap(program => ['Acumulado', 'Ativo', 'Descredenciado']
+      .flatMap(status => ['Beneficios', 'Pessoas'].map(metric => `${program}_${status}_${metric}`)));
   const plesKeys = ['PLES_Ativo_Beneficios', 'PLES_EDUCACAO INFANTIL', 'PLES_FUNDAMENTAL', 'PLES_MÉDIO', 'PLES_PÓS TÉCNICO', 'PLES_SUPERIOR - GRADUAÇÃO', 'PLES_SUPERIOR - PÓS-GRADUAÇÃO', 'PLES_SUPLETIVO - MÉDIO', 'PLES_TÉCNICO DE NÍVEL MÉDIO'];
   const features = collection.features.map(feature => {
     const original = feature.properties || {};
@@ -54,7 +63,8 @@ export function buildGeoData(topology, tabcad, historical, programs, converter =
       throw new Error(`info_tabcad.json: campo macrorregiao_sus invalido no municipio ${code}.`);
     }
     validateRecord(old, code, ['populacao_estimada_2019', 'pob_pbf_2019'], 'info_2019.json');
-    validateRecord(social, code, [...regularKeys, ...plesKeys], 'info_Programas_Sociais.json');
+    // [AGUARDANDO_INFO] Valida apenas programas completos e TODS (CAUT, PPID e PLES aguardam informações complementares).
+    validateRecord(social, code, regularKeys, 'info_Programas_Sociais.json');
     const name = current['município'] ?? social.municipio ?? original.name_muni ?? original.name;
     if (typeof name !== 'string' || !name.trim()) throw new Error(`Nome municipal ausente: ${code}.`);
     if (!feature.geometry || !['Polygon', 'MultiPolygon'].includes(feature.geometry.type)) throw new Error(`Geometria municipal invalida: ${code}.`);
@@ -62,7 +72,9 @@ export function buildGeoData(topology, tabcad, historical, programs, converter =
     if (!Array.isArray(polygons) || !polygons.length || !polygons.every(validPolygon)) throw new Error(`Coordenadas municipais invalidas: ${code}.`);
     const properties = {
       ...original,
-      ...Object.fromEntries([...regularKeys, ...plesKeys].map(key => [key, social[key]])),
+      ...Object.fromEntries(regularKeys.map(key => [key, social[key]])),
+      // [AGUARDANDO_INFO] Desconsidera valores parciais/ausentes de CAUT, PPID e PLES atribuindo null.
+      ...Object.fromEntries([...pendingRegularKeys, ...plesKeys].map(key => [key, null])),
       id: code, name, description: name, macrorregiao_sus: current.macrorregiao_sus,
       população: current.populacao_estimada,
       população_2019: old.populacao_estimada_2019,

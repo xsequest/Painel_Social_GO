@@ -356,3 +356,37 @@
           .statistics-controls label { width: 100%; }
           #statistics-title { font-size: 20px; }
         }
+
+        /* [AGUARDANDO_INFO] Estilos temporários para aviso de programas aguardando informações complementares. Consulte aguardando_info.md para reverter. */
+        body[data-pending-program="true"] #side-panel { display: none !important; }
+        .prog-info-notice { border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+        .prog-info-notice strong { display: block; margin-bottom: 2px; font-weight: 800; }
+        .prog-info-notice p { margin: 0; }
+        .prog-info-notice-muted { border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; }
+        .dark .prog-info-notice-muted { border-color: #334155; background: #0f172a; color: #cbd5e1; }
+        .prog-info-notice-warning { border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; }
+        .dark .prog-info-notice-warning { border-color: #b45309; background: rgba(120, 53, 15, 0.35); color: #fde68a; }
+        #pending-program-overlay { position: absolute; inset: 0; z-index: 660; display: flex; align-items: center; justify-content: center; padding: 24px 24px 24px 376px; background: rgba(248, 250, 252, 0.9); backdrop-filter: blur(4px); }
+        #pending-program-overlay.hidden { display: none !important; }
+        .dark #pending-program-overlay { background: rgba(15, 23, 42, 0.9); }
+        #pending-program-card { width: 100%; max-width: 480px; border: 1px solid #fcd34d; border-radius: 20px; background: #ffffff; padding: 28px; text-align: center; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16); }
+        .dark #pending-program-card { border-color: #b45309; background: #0f172a; box-shadow: 0 18px 45px rgba(2, 6, 23, 0.55); }
+        .pending-program-badge { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; border-radius: 9999px; border: 1px solid #fcd34d; background: #fffbeb; padding: 5px 12px; color: #b45309; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+        .dark .pending-program-badge { border-color: #b45309; background: rgba(120, 53, 15, 0.45); color: #fcd34d; }
+        #pending-program-title { margin: 0 0 10px; color: #0f172a; font-size: 20px; font-weight: 900; line-height: 1.25; }
+        .dark #pending-program-title { color: #f8fafc; }
+        #pending-program-message { margin: 0 0 20px; color: #475569; font-size: 14px; line-height: 1.6; }
+        .dark #pending-program-message { color: #cbd5e1; }
+        #btn-pending-return-tods { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: #059669; padding: 10px 18px; color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease; }
+        #btn-pending-return-tods:hover { background: #047857; }
+        body.kiosk-mode #pending-program-overlay { padding: 24px; }
+        @media (max-width: 1100px) {
+          #pending-program-overlay { padding: 24px 24px 24px 308px; }
+          body:not([data-view-mode="mapa"]):not(.kiosk-mode) #pending-program-overlay { padding: 24px; }
+        }
+        @media (max-width: 767px) {
+          #pending-program-overlay { align-items: flex-start; padding: calc(36dvh + 24px) 16px 24px; overflow-y: auto; }
+          body:not([data-view-mode="mapa"]):not(.kiosk-mode) #pending-program-overlay { align-items: center; padding: 20px 12px; }
+          #pending-program-card { padding: 20px; }
+          #pending-program-title { font-size: 17px; }
+        }

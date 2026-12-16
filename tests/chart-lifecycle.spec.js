@@ -43,9 +43,10 @@ test('municipal canvases paint and respond to hover across map selections', asyn
     for (const id of ['comparison-chart', 'program-comparison-chart']) await expectPaintAndHover(page, id, name);
     const expected = await page.evaluate(async cityName => {
       const { geojsonData } = await import('./assets/js/data.js');
-      const { PROGRAMAS } = await import('./assets/js/core.js');
+      const { PROGRAMAS, isPendingInfoProgram } = await import('./assets/js/core.js');
       const city = geojsonData.features.find(feature => feature.properties.name === cityName).properties;
-      return { comparison: city.TODS_Ativo_Beneficios, radar: Object.keys(PROGRAMAS).filter(key => key !== 'TODS').map(key => city[`${key}_Ativo_Beneficios`]) };
+      // [AGUARDANDO_INFO] Exclui programas pendentes do valor esperado do radar.
+      return { comparison: city.TODS_Ativo_Beneficios, radar: Object.keys(PROGRAMAS).filter(key => key !== 'TODS' && !isPendingInfoProgram(key)).map(key => city[`${key}_Ativo_Beneficios`]) };
     }, name);
     const actual = await page.evaluate(() => ({
       comparison: window.Chart.getChart('comparison-chart').data.datasets[0].data[0],

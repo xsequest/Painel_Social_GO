@@ -73,6 +73,14 @@
                 <option value="PPID">Passaporte da Pessoa Idosa</option>
               </select>
             </div>
+            <!-- [AGUARDANDO_INFO] Avisos temporários de programas aguardando informações complementares. Consulte aguardando_info.md para reverter. -->
+            <div id="prog-tods-notice" class="prog-info-notice prog-info-notice-muted" role="note">
+              <strong>Aviso:</strong> Passe Livre Estudantil, Carteira de Identificação do Autista e Passaporte da Pessoa Idosa estão temporariamente desconsiderados de Todos Programas enquanto aguardamos informações complementares.
+            </div>
+            <div id="prog-pending-notice" class="prog-info-notice prog-info-notice-warning hidden" role="status" aria-live="polite">
+              <strong>Informações complementares pendentes</strong>
+              <p id="prog-pending-notice-text"></p>
+            </div>
             <div id="prog-status-control"><label for="sel-prog-status" class="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">Status do Programa</label>
               <select id="sel-prog-status" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
                  <option value="Acumulado" title="Soma de Beneficiários Ativos + Descredenciados.">Acumulado</option>
@@ -166,7 +174,7 @@
       </section>
       
       <div class="mt-auto pt-3 border-t border-slate-200 dark:border-slate-800">
-        <div class="text-xs text-slate-400 dark:text-slate-500 leading-relaxed">Fonte: IBGE Sidra e Tabcad.<br/>Base Programas Sociais: Julho/2026<br/>Competência CadÚnico: Agosto/2026<br/>Versão: 2026.10.27 - reestruturado</div>
+        <div class="text-xs text-slate-400 dark:text-slate-500 leading-relaxed">Fonte: IBGE Sidra e Tabcad.<br/>Base Programas Sociais: Dezembro/2026<br/>Competência CadÚnico: Outubro/2026<br/>Versão: 2026.10.27 - reestruturado</div>
         <button id="btn-about" type="button" class="mt-2 inline-flex items-center gap-2 py-1.5 text-left text-xs font-bold text-emerald-600 transition-colors hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300" aria-haspopup="dialog" aria-controls="about-dialog" aria-expanded="false">
           <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7v1"/></svg>
           Sobre o painel e metodologia
@@ -250,7 +258,7 @@
                 </div>
               </section>
             </div>
-            <details class="statistics-section statistics-methodology"><summary>Fontes e leitura dos resultados</summary><p>Fontes: info_2019.json e info_tabcad.json (CadÚnico, agosto/2026). * População 2026 identifica a população estimada usada no cenário atual do painel; o arquivo não explicita seu ano efetivo de referência. O mês da contagem de 2019 não está informado. Não há observações anuais de 2020 a 2025 nesta base. Mudanças de cadastro, de faixa de renda e de estimativa populacional podem afetar a comparação; as diferenças não medem, isoladamente, impacto de políticas públicas.</p><p>Variação relativa = (valor 2026 / valor 2019 − 1) × 100. Taxa PBF = pessoas na faixa de renda / população do ano × 100. A taxa agregada é calculada pelas somas, não pela média simples das taxas municipais. Os agregados comparativos usam apenas municípios com os quatro valores válidos; a tabela preserva dados parciais. Os filtros laterais são aplicados aos dois anos; status e faixa populacional seguem o ano selecionado no painel (2026 no modo Diff).</p></details>
+            <details class="statistics-section statistics-methodology"><summary>Fontes e leitura dos resultados</summary><p>Fontes: info_2019.json e info_tabcad.json (CadÚnico, outubro/2026). * População 2026 identifica a população estimada usada no cenário atual do painel; o arquivo não explicita seu ano efetivo de referência. O mês da contagem de 2019 não está informado. Não há observações anuais de 2020 a 2025 nesta base. Mudanças de cadastro, de faixa de renda e de estimativa populacional podem afetar a comparação; as diferenças não medem, isoladamente, impacto de políticas públicas.</p><p>Variação relativa = (valor 2026 / valor 2019 − 1) × 100. Taxa PBF = pessoas na faixa de renda / população do ano × 100. A taxa agregada é calculada pelas somas, não pela média simples das taxas municipais. Os agregados comparativos usam apenas municípios com os quatro valores válidos; a tabela preserva dados parciais. Os filtros laterais são aplicados aos dois anos; status e faixa populacional seguem o ano selecionado no painel (2026 no modo Diff).</p></details>
           </section>
           <div id="table-container" class="flex-1 overflow-hidden p-4 flex flex-col gap-4">
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
@@ -329,6 +337,18 @@
                 </details>
               </div>
             </div>
+          </div>
+          <!-- [AGUARDANDO_INFO] Sobreposição exibida ao selecionar programa aguardando informações complementares. Consulte aguardando_info.md para reverter. -->
+          <div id="pending-program-overlay" class="hidden" role="status" aria-live="polite" aria-labelledby="pending-program-title">
+            <section id="pending-program-card">
+              <div class="pending-program-badge">
+                <svg class="h-4 w-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                <span>Informações em atualização</span>
+              </div>
+              <h3 id="pending-program-title">Programa social</h3>
+              <p id="pending-program-message">Estamos aguardando informações complementares para este programa social. Assim que os dados completos forem recebidos, a visualização será disponibilizada.</p>
+              <button id="btn-pending-return-tods" type="button">Voltar para Todos Programas</button>
+            </section>
           </div>
           <div id="map-loading-overlay" class="hidden absolute inset-0 z-[1000] items-center justify-center bg-white/70 dark:bg-slate-950/70 backdrop-blur-[1px]" role="status" aria-live="polite" aria-label="Atualizando visualização">
           <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-lg dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
@@ -561,7 +581,7 @@
               </div>
               <p><strong>Zero é conhecido; <code>null</code> é desconhecido</strong> e não vira zero. Populações precisam ser positivas. As razões não são limitadas artificialmente a 100%, nem toda contagem é garantidamente menor que a população. A precisão é preservada no cálculo; o arredondamento ocorre na exibição brasileira, normalmente com duas casas para percentuais.</p>
               <h4>Pobreza PBF: 2026 e 2019</h4>
-              <p><strong>Pobreza PBF representa pessoas inscritas por faixa de renda, não beneficiários do Bolsa Família.</strong> São dois retratos, não uma série anual: a base atual é identificada como CadÚnico agosto/2026; o mês da contagem de 2019 não está informado. “População 2026” nomeia o cenário atual, mas o arquivo não explicita o ano efetivo da estimativa. Mudanças cadastrais, de renda e de estimativa populacional podem afetar a comparação.</p>
+              <p><strong>Pobreza PBF representa pessoas inscritas por faixa de renda, não beneficiários do Bolsa Família.</strong> São dois retratos, não uma série anual: a base atual é identificada como CadÚnico outubro/2026; o mês da contagem de 2019 não está informado. “População 2026” nomeia o cenário atual, mas o arquivo não explicita o ano efetivo da estimativa. Mudanças cadastrais, de renda e de estimativa populacional podem afetar a comparação.</p>
               <div class="about-formula">
                 <p>Taxa 2019 = 100 × PBF_2019 / população_2019</p>
                 <p>Taxa 2026 = 100 × pob_p1_p2 / população</p>

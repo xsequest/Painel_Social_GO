@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as topojson from 'topojson-client';
-import { buildGeoData, safeRatio, loadData } from '../assets/js/data.js';
+import { buildGeoData, safeRatio, loadData, PENDING_INFO_PROGRAMS, ACTIVE_TODS_PROGRAMS } from '../assets/js/data.js';
 
 const names = ['municipios_GO.topojson', 'info_tabcad.json', 'info_2019.json', 'info_Programas_Sociais.json'];
 const datasets = await Promise.all(names.map(async name => JSON.parse(await readFile(new URL(`../output/${name}`, import.meta.url), 'utf8'))));
@@ -10,7 +10,7 @@ globalThis.topojson = topojson;
 globalThis.window = {};
 globalThis.fetch = async url => ({ ok: true, json: async () => JSON.parse(await readFile(url, 'utf8')) });
 await loadData();
-const { State, Utils, DataSelectors, MetricSelectors, ColumnSelectors } = await import('../assets/js/core.js');
+const { State, Utils, DataSelectors, MetricSelectors, ColumnSelectors, isPendingInfoProgram, isPendingInfoState, validateProgramTotalsDryRun } = await import('../assets/js/core.js');
 const collection = buildGeoData(...datasets, topojson);
 
 test('joins all 246 municipalities by IBGE code and derives ratios from JSON', () => {
@@ -96,7 +96,8 @@ test('indicator columns change consistently and unsafe numeric input is rejected
 test('criticity help describes the same reference, direction and status used by filters', () => {
   const poverty = { activeTab: 'pob', pobIndicator: 'norm_pob_p1_p2', pobPbfAno: 'diff', searchTerm: '', riskFilter: 'all', populationBand: 'all' };
   const program = { activeTab: 'prog', progPrograma: 'MAES', progStatus: 'Ativo', progMetrica: 'Beneficios', progMetricaModo: 'absoluto' };
-  for (const state of [poverty, program, { ...program, progMetricaModo: 'percentual' }, { ...program, progPrograma: 'PLES', progPlesMetrica: 'PLES_Ativo_Beneficios' }]) {
+  // [AGUARDANDO_INFO] Substituído PLES por TODS enquanto PLES aguarda informações complementares.
+  for (const state of [poverty, program, { ...program, progMetricaModo: 'percentual' }, { ...program, progPrograma: 'TODS' }]) {
     const city = collection.features[0].properties;
     const metric = MetricSelectors.get(state);
     const reference = Utils.getCriticityMax(state);
@@ -218,4 +219,48 @@ test('cancelled debounce cannot reapply stale input after reset', async () => {
   Utils.cancelPendingInputs();
   await new Promise(resolve => setTimeout(resolve, 30));
   assert.equal(value, '');
+});
+
+// [AGUARDANDO_INFO] Testes temporários de desconsideração de PLES, CAUT e PPID.
+test('pending programs (PLES, CAUT, PPID) are nullified in geojsonData while TODS matches complete programs', () => {
+  assert.deepEqual([...PENDING_INFO_PROGRAMS], ['PLES', 'CAUT', 'PPID']);
+  const statuses = ['Acumulado', 'Ativo', 'Descredenciado'];
+  const metrics = ['Beneficios', 'Pessoas'];
+  for (const feature of collection.features) {
+    const raw = datasets[3][feature.id];
+    for (const status of statuses) {
+      const expectedBeneficios = ACTIVE_TODS_PROGRAMS.reduce((sum, prog) => sum + raw[`${prog}_${status}_Beneficios`], 0);
+      assert.equal(feature.properties[`TODS_${status}_Beneficios`], expectedBeneficios);
+      assert.equal(feature.properties[`TODS_${status}_Pessoas`], raw[`TODS_${status}_Pessoas`]);
+      for (const metric of metrics) {
+        assert.equal(feature.properties[`CAUT_${status}_${metric}`], null);
+        assert.equal(feature.properties[`PPID_${status}_${metric}`], null);
+      }
+    }
+    assert.equal(feature.properties.PLES_Ativo_Beneficios, null);
+    assert.equal(feature.properties['PLES_FUNDAMENTAL'], null);
+  }
+  const report = validateProgramTotalsDryRun(collection);
+  assert.deepEqual(report.missingValues, []);
+  assert.deepEqual(report.invalidValues, []);
+});
+
+test('pending programs return null metrics and pending table status', () => {
+  const sampleCity = collection.features[0].properties;
+  for (const code of ['PLES', 'CAUT', 'PPID']) {
+    assert.equal(isPendingInfoProgram(code), true);
+    const state = { activeTab: 'prog', progPrograma: code, progStatus: 'Ativo', progMetrica: 'Beneficios', progPlesMetrica: 'PLES_Ativo_Beneficios', progMetricaModo: 'absoluto' };
+    assert.equal(isPendingInfoState(state), true);
+    assert.equal(isPendingInfoState({ ...state, activeTab: 'pob' }), false);
+    const metric = MetricSelectors.get(state);
+    assert.equal(metric.isPendingInfo, true);
+    assert.equal(metric.rawValue(sampleCity), null);
+    assert.equal(metric.value(sampleCity), null);
+    assert.equal(metric.statusValue(sampleCity), null);
+    assert.equal(metric.displayValue(sampleCity), null);
+    const columns = ColumnSelectors.get(state);
+    assert.ok(columns.some(col => col.render(sampleCity) === 'Aguardando informações complementares'));
+  }
+  assert.equal(isPendingInfoProgram('TODS'), false);
+  assert.equal(isPendingInfoProgram('MAES'), false);
 });

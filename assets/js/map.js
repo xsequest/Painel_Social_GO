@@ -1,6 +1,6 @@
 import { geojsonData } from './data.js';
 import { createCartogram, CARTOGRAM_PHASES } from './cartogram.js';
-import { fmtPtbrInt, fmtPtbrNum, PLES_COLUMN_LABELS, PALETAS, State, Utils, MetricSelectors, DataSelectors } from './core.js';
+import { fmtPtbrInt, fmtPtbrNum, isPendingInfoProgram, PLES_COLUMN_LABELS, PALETAS, State, Utils, MetricSelectors, DataSelectors } from './core.js';
     const MapModule = (function() {
         let cartogram = null, cartogramActive = false;
         let cartogramFeatureData = null;
@@ -391,7 +391,10 @@ import { fmtPtbrInt, fmtPtbrNum, PLES_COLUMN_LABELS, PALETAS, State, Utils, Metr
                   }
                } else {
                  // TOOLTIP DO MAPA PARA PROG
-                 if (state.progPrograma === 'PLES') {
+                 // [AGUARDANDO_INFO] Evita exibir valores incompletos no tooltip do mapa para programas pendentes.
+                 if (isPendingInfoProgram(state.progPrograma)) {
+                   html += `<div><span class="opacity-80">Situação:</span> <strong class="ml-1">Aguardando informações complementares</strong></div>`;
+                 } else if (state.progPrograma === 'PLES') {
                    const plesValue = metric.rawValue(p);
                    const plesLabel = PLES_COLUMN_LABELS[metric.key] || 'Passe Livre Estudantil';
                     html += `<div><span class="opacity-80">${escapeHtml(plesLabel)}:</span> <strong class="ml-1">${fmtPtbrInt(plesValue)} <span class="text-inherit font-normal">(${Utils.fmtPtbrPct(Utils.calcPctSeguro(plesValue, p.população))})</span></strong></div>`;

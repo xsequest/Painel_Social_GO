@@ -1,5 +1,5 @@
 import { geojsonData } from './data.js';
-import { fmtPtbrInt, fmtPtbrNum, PROGRAMAS, PLES_COLUMN_LABELS, PALETAS, MAX_VALUES, State, Utils, MetricSelectors, DataSelectors } from './core.js';
+import { fmtPtbrInt, fmtPtbrNum, PROGRAMAS, isPendingInfoProgram, isPendingInfoState, PLES_COLUMN_LABELS, PALETAS, MAX_VALUES, State, Utils, MetricSelectors, DataSelectors } from './core.js';
 import { MapModule } from './map.js';
       const PanelModule = (function() {
           const panel = document.getElementById('side-panel'), closeBtn = document.getElementById('btn-close-panel'), centerBtn = document.getElementById('btn-center-city'), centerCityStatus = document.getElementById('center-city-status'), cityNameEl = document.getElementById('panel-city-name'), gridMain = document.getElementById('panel-grid-main'), chartTitle = document.getElementById('chart-title'), chartCanvas = document.getElementById('comparison-chart'), chartContainer = document.getElementById('chart-container'), pobChartModeToggle = document.getElementById('pob-chart-mode-toggle'), pobGoiasBtn = document.getElementById('pob-chart-goias'), pobCompara2019Btn = document.getElementById('pob-chart-comparativo-2019'), povertyPieSection = document.getElementById('panel-poverty-pie-section'), povertyPieCanvas = document.getElementById('poverty-pie-chart'), radarSection = document.getElementById('panel-radar-section'), radarCanvas = document.getElementById('program-comparison-chart'), radarContainer = document.getElementById('radar-container'), radarExpandBtn = document.getElementById('btn-radar-expand'), radarDialog = document.getElementById('radar-dialog'), radarDialogCloseBtn = document.getElementById('btn-close-radar'), radarDialogTitle = document.getElementById('radar-dialog-title'), radarDialogContext = document.getElementById('radar-dialog-context'), radarExpandedContainer = document.getElementById('radar-expanded-container');
@@ -33,7 +33,10 @@ import { MapModule } from './map.js';
             ? { ...state, progPrograma: 'TODS', progStatus: 'Ativo', progMetrica: 'Beneficios' } : state;
           const plesKey = state.progPrograma === 'PLES' ? MetricSelectors.get({ ...state, activeTab: 'prog' }).key : 'PLES_Ativo_Beneficios';
           const metric = MetricSelectors.get({ ...radarState, activeTab: 'prog' });
-          const label = `${metric.label}. PLES: ${PLES_COLUMN_LABELS[plesKey] || plesKey} (${plesKey}).`;
+          // [AGUARDANDO_INFO] Omite referência ao PLES no rótulo do radar enquanto aguarda informações complementares.
+          const label = isPendingInfoProgram('PLES')
+            ? `${metric.label}.`
+            : `${metric.label}. PLES: ${PLES_COLUMN_LABELS[plesKey] || plesKey} (${plesKey}).`;
           return { radarState, plesKey, metric, label };
         }
 
@@ -235,6 +238,16 @@ import { MapModule } from './map.js';
               chartFrame = null;
             }
             const state = State.getState(), activeTab = state.activeTab;
+            // [AGUARDANDO_INFO] Oculta o painel lateral e encerra gráficos quando um programa pendente está selecionado.
+            if (isPendingInfoState(state)) {
+              setRadarDialog(false);
+              if (povertyPieChartInstance) { povertyPieChartInstance.destroy(); povertyPieChartInstance = null; }
+              destroyComparisonChart();
+              if (radarChartInstance) { radarChartInstance.destroy(); radarChartInstance = null; }
+              panel.classList.add('hidden');
+              requestAnimationFrame(MapModule.adjustMapControlsPosition);
+              return;
+            }
             const showPovertyPie = activeTab === 'pob' && !(state.pobIndicator === 'norm_pob_p1_p2' && state.pobPbfAno === '2019');
             panel.classList.remove('hidden');
             panel.classList.toggle('is-collapsed', isPanelCollapsed);
@@ -690,7 +703,8 @@ import { MapModule } from './map.js';
         const { radarState, plesKey, metric, label } = getRadarContext(state);
         const isRelative = state.progMetricaModo === 'percentual';
         const baseMetric = radarState.progMetrica;
-        const labels = Object.keys(PROGRAMAS).filter(programa => programa !== 'TODS');
+        // [AGUARDANDO_INFO] Exclui programas aguardando informações complementares do gráfico de radar.
+        const labels = Object.keys(PROGRAMAS).filter(programa => programa !== 'TODS' && !isPendingInfoProgram(programa));
         const data = labels.map(programa => {
           const programKey = programa === 'PLES' ? plesKey : Utils.getProgKey(programa, radarState.progStatus, baseMetric);
           const rawValue = programa === 'PLES'
