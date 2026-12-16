@@ -116,8 +116,10 @@ test('actual 2019 and current sources reconcile to municipality and statewide st
   }
   assert.deepEqual([...new Set(rows.map(row => row.region))].sort(), ['Centro Norte', 'Centro Sudeste', 'Centro-Oeste', 'Nordeste', 'Sudoeste']);
   const abadia = rows.find(row => row.id === '5200050');
-  assert.equal(abadia.pbfDelta, 2429);
-  close(abadia.rateDelta, 7270 / 22918 * 100 - 4841 / 8773 * 100);
+  const abadiaCurrent = current['5200050'];
+  const abadiaOld = old['5200050'];
+  assert.equal(abadia.pbfDelta, abadiaCurrent.pob_pbf - abadiaOld.pob_pbf_2019);
+  close(abadia.rateDelta, abadiaCurrent.pob_pbf / abadiaCurrent.populacao_estimada * 100 - abadiaOld.pob_pbf_2019 / abadiaOld.populacao_estimada_2019 * 100);
   const summary = summarizeStatistics(rows);
   assert.equal(summary.count, 246);
   assert.equal(buildWaterfall(rows).at(-1).end, summary.pbfDelta);

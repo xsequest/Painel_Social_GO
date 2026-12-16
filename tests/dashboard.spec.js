@@ -284,9 +284,11 @@ test('all social indicators agree with filtered table and numeric export', async
     return window.XLSX.utils.sheet_to_json(workbook.Sheets['Dados Numericos']);
   }, bytes);
   expect(exported).toHaveLength(246);
+  const tabcad = JSON.parse(await readFile(new URL('../output/info_tabcad.json', import.meta.url), 'utf8'));
+  const abadiaSource = tabcad['5200050'];
   const abadia = exported.find(row => row['Município'] === 'Abadia de Goiás');
-  expect(abadia['Pobreza PBF 2026']).toBe(7270);
-  expect(abadia['% PBF 2026']).toBeCloseTo(100 * 7270 / 22918, 10);
+  expect(abadia['Pobreza PBF 2026']).toBe(abadiaSource.pob_pbf);
+  expect(abadia['% PBF 2026']).toBeCloseTo(100 * abadiaSource.pob_pbf / abadiaSource.populacao_estimada, 10);
 });
 
 test('poverty map legend rescales when the selected indicator changes', async ({ page }) => {

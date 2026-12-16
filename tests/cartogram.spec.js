@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 async function ready(page) {
   await page.goto('index.html');
@@ -131,13 +132,14 @@ test('filtered cartogram excludes hidden territories from collisions and handles
   await expect(page.locator('#map')).toHaveAttribute('data-cartogram-phase', 'territories');
 });
 
-test('Anapolis circle area represents 2091 extreme-poverty records, not its population percentage', async ({ page }) => {
+test('Anapolis circle area represents raw extreme-poverty records, not its population percentage', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await ready(page);
   await page.locator('#btn-cartogram').click();
   await expect(page.locator('#cartogram-description')).toContainText('Extrema Pobreza (valor bruto)');
+  const tabcad = JSON.parse(await readFile(new URL('../output/info_tabcad.json', import.meta.url), 'utf8'));
   const nodes = await metricNodes(page);
-  expect(nodes.find(node => node.name === 'Anápolis').value).toBe(2091);
+  expect(nodes.find(node => node.name === 'Anápolis').value).toBe(tabcad['5201108'].ext_pob);
   expect(proportionalError(nodes)).toBeLessThan(1.5);
 });
 
